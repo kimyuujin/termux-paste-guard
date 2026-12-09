@@ -1,0 +1,6 @@
+/termux-paste-guard
+*.o
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
