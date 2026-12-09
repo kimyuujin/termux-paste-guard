@@ -406,19 +406,13 @@ static int open_pty_pair(int *master_out, int *slave_out, const struct termios *
         return -1;
     }
     char name[256];
-#if defined(__linux__) || defined(__ANDROID__)
-    if (ptsname_r(m, name, sizeof(name)) != 0) {
-        close(m);
-        return -1;
-    }
-#else
+    /* Single-threaded pre-fork call; standard POSIX ptsname() works on glibc, bionic, macOS, and BSD. */
     const char *p = ptsname(m);
     if (!p || strlen(p) >= sizeof(name)) {
         close(m);
         return -1;
     }
     strcpy(name, p);
-#endif
     int s = open(name, O_RDWR | O_NOCTTY);
     if (s < 0) {
         close(m);
