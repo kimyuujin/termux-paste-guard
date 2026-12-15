@@ -129,6 +129,28 @@ write_shim() {
     exec "$real" "$@"
     ;;
 esac'
+  elif [ "$cmd" = "pi" ]; then
+    subcmd_case='case "${1:-}" in
+  auth|install|list|mcp|remove|uninstall|update)
+    exec "$real" "$@"
+    ;;
+esac'
+  fi
+
+  # Extra non-interactive flag bypass list for known CLIs.
+  flag_case=""
+  if [ "$cmd" = "pi" ]; then
+    flag_case='  case "$a" in
+    --export|--export=*|--list-models|--list-models=*|--mode=json|--mode=rpc)
+      exec "$real" "$@"
+      ;;
+  esac
+  if [ "${prev_arg:-}" = "--mode" ]; then
+    case "$a" in
+      json|rpc) exec "$real" "$@" ;;
+    esac
+  fi
+  prev_arg="$a"'
   fi
 
   cat > "$out_file" <<EOF
@@ -152,12 +174,14 @@ fi
 
 $subcmd_case
 
+prev_arg=""
 for a in "\$@"; do
   case "\$a" in
     -p|--print|--prompt|--prompt=*|-h|--help|-v|--version|--output-format|--output-format=*|--input-format|--input-format=*)
       exec "\$real" "\$@"
       ;;
   esac
+$flag_case
 done
 
 exec "\$guard" -- "\$real" "\$@"

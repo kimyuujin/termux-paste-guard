@@ -2,7 +2,7 @@
 
 [한국어 문서 (README.ko.md)](README.ko.md)
 
-A tiny, zero-dependency C11 PTY wrapper that stops multiline clipboard pastes from auto-submitting mid-paste in **Termux** TUI apps (such as Antigravity CLI `agy`, Codex CLI, and other interactive terminal agents).
+A tiny, zero-dependency C11 PTY wrapper that stops multiline clipboard pastes from auto-submitting mid-paste in **Termux** TUI apps (such as Antigravity CLI `agy`, Codex CLI, Pi `pi`, and other interactive terminal agents).
 
 Works on both **native Termux (Android/clang)** and **Termux PRoot Linux (`proot-distro`)**.
 
@@ -65,8 +65,8 @@ cd termux-paste-guard
 # Build & install the binary only
 sh scripts/install.sh
 
-# Or build & also install a transparent shim for `agy` (repeatable: --wrap agy --wrap codex)
-sh scripts/install.sh --wrap agy
+# Or build & also install transparent shims (repeatable: --wrap agy --wrap codex --wrap pi)
+sh scripts/install.sh --wrap agy --wrap pi
 ```
 
 If you used `--wrap`, add the shim directory printed at the end to the front of your `PATH` (in `~/.bashrc` or `~/.profile`):
@@ -75,13 +75,14 @@ If you used `--wrap`, add the shim directory printed at the end to the front of 
 export PATH="$HOME/.local/share/termux-paste-guard/shims:$PATH"
 ```
 
-After reopening your shell (or `source ~/.bashrc`), running `agy` automatically runs through `termux-paste-guard` for interactive TUI sessions while bypassing it for non-interactive commands (`agy -p`, `agy update`, `agy conversations`, pipes, etc.).
+After reopening your shell (or `source ~/.bashrc`), running `agy` or `pi` automatically runs through `termux-paste-guard` for interactive TUI sessions while bypassing it for non-interactive commands (`agy -p`, `agy update`, `pi -p`, `pi --list-models`, `pi auth`, `pi update`, `pi --mode json`, pipes, etc.).
 
 #### Direct usage (without shims)
 
 ```sh
 termux-paste-guard agy
 termux-paste-guard codex
+termux-paste-guard pi
 termux-paste-guard -- your-tui-app --flag
 ```
 
@@ -119,7 +120,7 @@ termux-paste-guard -- your-tui-app --flag
 make test
 
 # Uninstall
-sh scripts/install.sh --uninstall --wrap agy
+sh scripts/install.sh --uninstall --wrap agy --wrap pi
 ```
 
 ## Privacy & Security

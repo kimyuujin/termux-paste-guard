@@ -54,7 +54,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define TERMUX_PASTE_GUARD_VERSION "0.1.0"
+#define TERMUX_PASTE_GUARD_VERSION "0.1.1"
 
 static int sig_pipe[2] = {-1, -1};
 

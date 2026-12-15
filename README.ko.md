@@ -2,7 +2,7 @@
 
 [English README](README.md)
 
-**Termux**에서 Antigravity CLI(`agy`), Codex CLI 같은 대화형 TUI 앱에 여러 줄 텍스트를 붙여넣을 때 중간에 잘려 자동 전송되는 문제를 막아 주는 경량 C11 PTY 래퍼입니다.
+**Termux**에서 Antigravity CLI(`agy`), Codex CLI, Pi(`pi`) 같은 대화형 TUI 앱에 여러 줄 텍스트를 붙여넣을 때 중간에 잘려 자동 전송되는 문제를 막아 주는 경량 C11 PTY 래퍼입니다.
 
 **네이티브 Termux(Android/clang)**와 **Termux PRoot Linux(`proot-distro`)** 양쪽에서 모두 동작합니다.
 
@@ -63,8 +63,8 @@ cd termux-paste-guard
 # 바이너리만 설치
 sh scripts/install.sh
 
-# 바이너리 + `agy` 투명 심(shim) 함께 설치 (여러 CLI 지정 가능: --wrap agy --wrap codex)
-sh scripts/install.sh --wrap agy
+# 바이너리 + 투명 심(shim) 함께 설치 (여러 CLI 지정 가능: --wrap agy --wrap codex --wrap pi)
+sh scripts/install.sh --wrap agy --wrap pi
 ```
 
 `--wrap`을 썼다면 안내에 따라 심 디렉터리를 `~/.bashrc`(또는 `~/.profile`)의 `PATH` 맨 앞에 추가합니다.
@@ -73,13 +73,14 @@ sh scripts/install.sh --wrap agy
 export PATH="$HOME/.local/share/termux-paste-guard/shims:$PATH"
 ```
 
-새 셸을 열면(또는 `source ~/.bashrc`) 대화형 `agy` 실행 시 자동으로 래퍼가 적용되며, 비대화형 명령(`agy -p`, `agy update`, `agy conversations`, 파이프 등)은 자동으로 우회합니다.
+새 셸을 열면(또는 `source ~/.bashrc`) 대화형 `agy`·`pi` 실행 시 자동으로 래퍼가 적용되며, 비대화형 명령(`agy -p`, `agy update`, `pi -p`, `pi --list-models`, `pi auth`, `pi update`, `pi --mode json`, 파이프 등)은 자동으로 우회합니다.
 
 #### 심 없이 직접 실행
 
 ```sh
 termux-paste-guard agy
 termux-paste-guard codex
+termux-paste-guard pi
 termux-paste-guard -- <명령어> [인자...]
 ```
 
@@ -113,7 +114,7 @@ termux-paste-guard -- <명령어> [인자...]
 make test
 
 # 제거
-sh scripts/install.sh --uninstall --wrap agy
+sh scripts/install.sh --uninstall --wrap agy --wrap pi
 ```
 
 ## 라이선스

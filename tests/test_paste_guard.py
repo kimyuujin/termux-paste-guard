@@ -335,11 +335,16 @@ class PasteGuardTest(unittest.TestCase):
         fake_agy.write_text("#!/bin/sh\nprintf 'FAKE_AGY:%s\\n' \"$*\"\n", encoding="utf-8")
         fake_agy.chmod(0o755)
 
+        fake_pi = fake_real_dir / "pi"
+        fake_pi.write_text("#!/bin/sh\nprintf 'FAKE_PI:%s\\n' \"$*\"\n", encoding="utf-8")
+        fake_pi.chmod(0o755)
+
         env = os.environ.copy()
         env["PATH"] = f"{shim_dir}:{fake_real_dir}:{env['PATH']}"
 
         res = subprocess.run(
-            ["sh", str(INSTALL_SH), "--bin-dir", str(bin_dir), "--shim-dir", str(shim_dir), "--wrap", "agy"],
+            ["sh", str(INSTALL_SH), "--bin-dir", str(bin_dir), "--shim-dir", str(shim_dir),
+             "--wrap", "agy", "--wrap", "pi"],
             env=env,
             capture_output=True,
             text=True,
@@ -347,11 +352,50 @@ class PasteGuardTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertTrue((bin_dir / "termux-paste-guard").exists())
         self.assertTrue((shim_dir / "agy").exists())
+        self.assertTrue((shim_dir / "pi").exists())
 
         # Non-TTY bypass
         out = subprocess.run([str(shim_dir / "agy"), "--version"], env=env, capture_output=True, text=True)
         self.assertEqual(out.returncode, 0)
         self.assertEqual(out.stdout.strip(), "FAKE_AGY:--version")
+
+        out = subprocess.run([str(shim_dir / "pi"), "--list-models"], env=env, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0)
+        self.assertEqual(out.stdout.strip(), "FAKE_PI:--list-models")
+
+        # Interactive TTY: pi subcommands / headless flags bypass, TUI run is wrapped.
+        fake_guard = fake_root / "fake_guard.sh"
+        fake_guard.write_text("#!/bin/sh\nprintf 'GUARD_CALLED:%s\\n' \"$*\"\n", encoding="utf-8")
+        fake_guard.chmod(0o755)
+        env_guard = env.copy()
+        env_guard["TERMUX_PASTE_GUARD_BIN"] = str(fake_guard)
+
+        def run_tty(argv: list[str]) -> str:
+            master, slave = pty.openpty()
+            proc = subprocess.Popen(argv, stdin=slave, stdout=slave, stderr=slave, env=env_guard, close_fds=True)
+            os.close(slave)
+            data = bytearray()
+            try:
+                while True:
+                    ready, _, _ = select.select([master], [], [], 0.2)
+                    if ready:
+                        try:
+                            chunk = os.read(master, 4096)
+                        except OSError:
+                            break
+                        if not chunk:
+                            break
+                        data.extend(chunk)
+                    elif proc.poll() is not None:
+                        break
+            finally:
+                os.close(master)
+                proc.wait(timeout=5)
+            return data.decode("utf-8", "replace")
+
+        self.assertIn("FAKE_PI:auth status", run_tty([str(shim_dir / "pi"), "auth", "status"]))
+        self.assertIn("FAKE_PI:--mode json", run_tty([str(shim_dir / "pi"), "--mode", "json"]))
+        self.assertIn("GUARD_CALLED:", run_tty([str(shim_dir / "pi")]))
 
         # Self-exec guard
         env_self = env.copy()
@@ -362,7 +406,8 @@ class PasteGuardTest(unittest.TestCase):
 
         # Uninstall
         un = subprocess.run(
-            ["sh", str(INSTALL_SH), "--uninstall", "--bin-dir", str(bin_dir), "--shim-dir", str(shim_dir), "--wrap", "agy"],
+            ["sh", str(INSTALL_SH), "--uninstall", "--bin-dir", str(bin_dir), "--shim-dir", str(shim_dir),
+             "--wrap", "agy", "--wrap", "pi"],
             env=env,
             capture_output=True,
             text=True,
@@ -370,6 +415,7 @@ class PasteGuardTest(unittest.TestCase):
         self.assertEqual(un.returncode, 0, un.stderr)
         self.assertFalse((bin_dir / "termux-paste-guard").exists())
         self.assertFalse((shim_dir / "agy").exists())
+        self.assertFalse((shim_dir / "pi").exists())
 
 
 if __name__ == "__main__":
